@@ -1,3 +1,4 @@
+import ssl
 import os, re, uuid, json
 from datetime import date, datetime
 from functools import wraps
@@ -19,11 +20,25 @@ app.config.update(UPLOAD_FOLDER=UPLOAD_DIR, MAX_CONTENT_LENGTH=2 * 1024 * 1024, 
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 
 
+
+
+
 def db():
-    return pymysql.connect(host=os.getenv('DB_HOST', 'localhost'), port=int(os.getenv('DB_PORT', '3306')),
-        user=os.getenv('DB_USER', 'root'), password=os.getenv('DB_PASSWORD', ''),
-        database=os.getenv('DB_NAME', 'petconnect_ai'), cursorclass=DictCursor,
-        autocommit=False, charset='utf8mb4')
+    tls_context = ssl.create_default_context()
+
+    return pymysql.connect(
+        host=os.getenv('DB_HOST'),
+        port=int(os.getenv('DB_PORT', '4000')),
+        user=os.getenv('DB_USER'),
+        password=os.getenv('DB_PASSWORD'),
+        database=os.getenv('DB_NAME', 'petconnect_ai'),
+        cursorclass=DictCursor,
+        autocommit=False,
+        charset='utf8mb4',
+        ssl=tls_context,
+        connect_timeout=15
+    )
+
 
 
 def query(sql, args=(), one=False):
