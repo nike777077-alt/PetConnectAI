@@ -1,46 +1,348 @@
-{% extends 'base.html' %}{% block title %}Dashboard — PetConnect{% endblock %}{% block content %}<section class="page-head"><span class="eyebrow">YOUR PETCONNECT AI</span><h1>Hello, {{ user.name }} 👋</h1><p>Manage your {{ user.role }} activity and updates.</p></section>{% if user.role=='admin' %}
+
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — PetConnect{% endblock %}
+
+{% block content %}
+
+<section class="page-head">
+    <span class="eyebrow">YOUR PETCONNECT AI</span>
+    <h1>Hello, {{ user.name }} 👋</h1>
+    <p>Manage your {{ user.role }} activity and updates.</p>
+</section>
+
+{% if user.role == 'admin' %}
+
+<!-- ADMIN DASHBOARD -->
 <div class="dashboard-grid">
-<section class="panel"><h2>Platform overview</h2>
-<div class="hero-stats">
-<div><b>{{ data.stats.pets }}</b><small>Total pets</small></div>
-<div><b>{{ data.stats.available }}</b><small>Available pets</small></div>
-<div><b>{{ data.stats.applications }}</b><small>Adoption requests</small></div>
-<div><b>{{ data.stats.users }}</b><small>Registered accounts</small></div>
-</div></section>
-<section class="panel"><h2>Admin access</h2><p class="muted">You can publish pets, edit every listing and review adoption applications across the platform. Public registration cannot create admin accounts.</p></section>
+    <section class="panel">
+        <h2>Platform overview</h2>
+        <div class="hero-stats">
+            <div><b>{{ data.stats.pets }}</b><small>Total pets</small></div>
+            <div><b>{{ data.stats.available }}</b><small>Available pets</small></div>
+            <div><b>{{ data.stats.applications }}</b><small>Adoption requests</small></div>
+            <div><b>{{ data.stats.users }}</b><small>Registered accounts</small></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Admin access</h2>
+        <p class="muted">You can publish pets, edit every listing and review adoption applications across the platform. Public registration cannot create admin accounts.</p>
+    </section>
 </div>
+
 <div class="dashboard-grid section">
-<section class="panel"><h2>Add a pet</h2>
-<form method="post" action="/pets/add" enctype="multipart/form-data" class="form-grid">
-<label>Pet name<input name="name" required></label>
-<label>Species<select name="species"><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Bird</option><option>Other</option></select></label>
-<label>Breed<input name="breed"></label><label>Age (months)<input type="number" min="0" name="age_months" value="0"></label>
-<label>Sex<select name="sex"><option>Unknown</option><option>Male</option><option>Female</option></select></label>
-<label>Size<select name="size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label>
-<label>Location<input name="location"></label><label>Photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
-<label class="span2">Temperament<input name="temperament"></label>
-<label class="span2">Health details<textarea name="health_info"></textarea></label>
-<label class="span2">Vaccination details<textarea name="vaccination_info"></textarea></label>
-<label class="span2">Description<textarea name="description"></textarea></label>
-<label class="check"><input type="checkbox" name="good_with_kids"> Good with children</label>
-<label class="check"><input type="checkbox" name="good_with_pets"> Good with other pets</label>
-<label class="check"><input type="checkbox" name="needs_experienced_owner"> Needs experienced owner</label>
-<button class="btn primary">Publish pet</button>
-</form></section>
-<section class="panel"><h2>All pet listings</h2>
-{% for p in data.pets %}<div class="list-row"><div class="pet-manage"><b>{{ p.name }} <span class="pill">{{ p.status }}</span></b><small>{{ p.species }} · {{ p.location or 'Location not set' }} · Listed by {{ p.shelter_name }}</small>
-<details><summary>Edit listing</summary><form method="post" action="/pets/{{ p.id }}/edit" class="stack edit-form">
-<label>Name<input name="name" value="{{ p.name }}" required></label><label>Location<input name="location" value="{{ p.location or '' }}"></label>
-<label>Description<textarea name="description">{{ p.description or '' }}</textarea></label><label>Health details<textarea name="health_info">{{ p.health_info or '' }}</textarea></label><label>Vaccination details<textarea name="vaccination_info">{{ p.vaccination_info or '' }}</textarea></label>
-<label>Status<select name="status">{% for s in ['Available','Reserved','Adopted'] %}<option {% if p.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label><button class="btn small primary">Save changes</button></form></details></div><a href="/pets/{{ p.id }}">View ↗</a></div>
-{% else %}<p class="muted">No pets have been listed yet.</p>{% endfor %}
-</section></div>
-<section class="panel section"><h2>All adoption applications</h2>
-{% for a in data.applications %}<div class="application-row"><div><b>{{ a.pet_name }} · {{ a.applicant }}</b><small>Listing: {{ a.shelter_name }} · {{ a.home_type }} · {{ a.experience }} owner · Match guide {{ a.match_score }}/100</small><small>Meeting: {{ a.meeting_at or 'Not requested' }} · {{ a.notes or '' }}</small></div>
-<div class="status-actions"><span class="pill">{{ a.status }}</span><form method="post" action="/applications/{{ a.id }}/status"><select name="status">{% for s in ['Pending','Confirmed','Declined','Adopted'] %}<option {% if a.status==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select><button class="btn small primary">Update</button></form></div></div>
-{% else %}<p class="muted">No adoption applications yet.</p>{% endfor %}
+    <section class="panel">
+        <h2>Add a pet</h2>
+        <form method="post" action="/pets/add" enctype="multipart/form-data" class="form-grid">
+            <label>Pet name<input name="name" required></label>
+            <label>Species
+                <select name="species">
+                    <option>Dog</option><option>Cat</option>
+                    <option>Rabbit</option><option>Bird</option><option>Other</option>
+                </select>
+            </label>
+            <label>Breed<input name="breed"></label>
+            <label>Age (months)<input type="number" min="0" name="age_months" value="0"></label>
+            <label>Sex
+                <select name="sex"><option>Unknown</option><option>Male</option><option>Female</option></select>
+            </label>
+            <label>Size
+                <select name="size"><option>Small</option><option selected>Medium</option><option>Large</option></select>
+            </label>
+            <label>Location<input name="location"></label>
+            <label>Photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+            <label class="span2">Temperament<input name="temperament"></label>
+            <label class="span2">Health details<textarea name="health_info"></textarea></label>
+            <label class="span2">Vaccination details<textarea name="vaccination_info"></textarea></label>
+            <label class="span2">Description<textarea name="description"></textarea></label>
+            <label class="check"><input type="checkbox" name="good_with_kids"> Good with children</label>
+            <label class="check"><input type="checkbox" name="good_with_pets"> Good with other pets</label>
+            <label class="check"><input type="checkbox" name="needs_experienced_owner"> Needs experienced owner</label>
+            <button class="btn primary">Publish pet</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>All pet listings</h2>
+        {% for p in data.pets %}
+        <div class="list-row">
+            <div class="pet-manage">
+                <b>{{ p.name }} <span class="pill">{{ p.status }}</span></b>
+                <small>{{ p.species }} · {{ p.location or 'Location not set' }} · Listed by {{ p.shelter_name }}</small>
+                <details>
+                    <summary>Edit listing</summary>
+                    <form method="post" action="/pets/{{ p.id }}/edit" class="stack edit-form">
+                        <label>Name<input name="name" value="{{ p.name }}" required></label>
+                        <label>Location<input name="location" value="{{ p.location or '' }}"></label>
+                        <label>Description<textarea name="description">{{ p.description or '' }}</textarea></label>
+                        <label>Health details<textarea name="health_info">{{ p.health_info or '' }}</textarea></label>
+                        <label>Vaccination details<textarea name="vaccination_info">{{ p.vaccination_info or '' }}</textarea></label>
+                        <label>Status
+                            <select name="status">
+                                {% for s in ['Available','Reserved','Adopted'] %}
+                                <option {% if p.status == s %}selected{% endif %}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button class="btn small primary">Save changes</button>
+                    </form>
+                </details>
+            </div>
+            <a href="/pets/{{ p.id }}">View ↗</a>
+        </div>
+        {% else %}
+        <p class="muted">No pets have been listed yet.</p>
+        {% endfor %}
+    </section>
+</div>
+
+<section class="panel section">
+    <h2>All adoption applications</h2>
+    {% for a in data.applications %}
+    <div class="application-row">
+        <div>
+            <b>{{ a.pet_name }} · {{ a.applicant }}</b>
+            <small>Listing: {{ a.shelter_name }} · {{ a.home_type }} · {{ a.experience }} owner · Match guide {{ a.match_score }}/100</small>
+            <small>Meeting: {{ a.meeting_at or 'Not requested' }} · {{ a.notes or '' }}</small>
+        </div>
+        <div class="status-actions">
+            <span class="pill">{{ a.status }}</span>
+            <form method="post" action="/applications/{{ a.id }}/status">
+                <select name="status">
+                    {% for s in ['Pending','Confirmed','Declined','Adopted'] %}
+                    <option {% if a.status == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+                <button class="btn small primary">Update</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <p class="muted">No adoption applications yet.</p>
+    {% endfor %}
 </section>
-<section class="panel section"><h2>Registered users</h2>
-{% for u in data.users %}<div class="list-row"><div><b>{{ u.name }}</b><small>{{ u.email }} · {{ u.role }} · {{ u.phone or 'No phone' }}</small></div></div>{% else %}<p class="muted">No users found.</p>{% endfor %}
+
+<section class="panel section">
+    <h2>Registered users</h2>
+    {% for u in data.users %}
+    <div class="list-row">
+        <div>
+            <b>{{ u.name }}</b>
+            <small>{{ u.email }} · {{ u.role }} · {{ u.phone or 'No phone' }}</small>
+        </div>
+    </div>
+    {% else %}
+    <p class="muted">No users found.</p>
+    {% endfor %}
 </section>
-{% if user.role=='shelter' %}<div class="dashboard-grid"><section class="panel"><h2>Publish a pet listing</h2><form method="post" action="/pets/add" enctype="multipart/form-data" class="form-grid"><label>Pet name<input name="name" required></label><label>Species<select name="species"><option>Dog</option><option>Cat</option><option>Rabbit</option><option>Other</option></select></label><label>Breed<input name="breed"></label><label>Age (months)<input type="number" min="0" name="age_months" value="0"></label><label>Sex<select name="sex"><option>Unknown</option><option>Male</option><option>Female</option></select></label><label>Size<select name="size"><option>Small</option><option selected>Medium</option><option>Large</option></select></label><label>Location<input name="location"></label><label>Photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label><label class="span2">Temperament<input name="temperament"></label><label class="span2">Health details<textarea name="health_info"></textarea></label><label class="span2">Vaccination details<textarea name="vaccination_info"></textarea></label><label class="span2">Description<textarea name="description"></textarea></label><label class="check"><input type="checkbox" name="good_with_kids"> Good with children</label><label class="check"><input type="checkbox" name="good_with_pets"> Good with other pets</label><label class="check"><input type="checkbox" name="needs_experienced_owner"> Needs experienced owner</label><button class="btn primary">Publish listing</button></form></section><section class="panel"><h2>Your pet listings</h2>{% for p in data.pets %}<div class="list-row"><div class="pet-manage"><b>{{ p.name }}</b><small>{{ p.species }} · {{ p.location }} · {{ p.status }}</small><details><summary>Edit profile</summary><form method="post" action="/pets/{{ p.id }}/edit" class="stack edit-form"><label>Name<input name="name" value="{{ p.name }}" required></label><label>Location<input name="location" value="{{ p.location or '' }}"></label><label>Description<textarea name="description">{{ p.description or '' }}</textarea></label><label>Health details<textarea name="health_info">{{ p.health_info or '' }}</textarea></label><label>Vaccination details<textarea name="vaccination_info">{{ p.vaccination_info or '' }}</textarea></label><label>Status<select name="status"><option {% if p.status=='Available' %}selected{% endif %}>Available</option><option {% if p.status=='Reserved' %}selected{% endif %}>Reserved</option><option {% if p.status=='Adopted' %}selected{% endif %}>Adopted</option></select></label><button class="btn small primary">Save changes</button></form></details></div><a href="/pets/{{ p.id }}">View ↗</a></div>{% else %}<p class="muted">No listings yet.</p>{% endfor %}</section></div><section class="panel section"><h2>Adoption applications</h2>{% for a in data.applications %}<div class="application-row"><div><b>{{ a.pet_name }} · {{ a.applicant }}</b><small>{{ a.home_type }} · {{ a.experience }} owner · Match guide {{ a.match_score }}/100 · {{ a.meeting_at or 'No meeting requested' }}</small><small>{{ a.notes or '' }}</small></div><div class="status-actions"><span class="pill">{{ a.status }}</span><form method="post" action="/applications/{{ a.id }}/status"><select name="status"><option>Pending</option><option>Confirmed</option><option>Declined</option><option>Adopted</option></select><button class="btn small primary">Update</button></form></div></div>{% else %}<p class="muted">No applications received yet.</p>{% endfor %}</section>{% elif user.role=='sitter' %}<div class="dashboard-grid"><section class="panel"><h2>Your sitter profile</h2><form method="post" action="/sitters/profile" class="stack"><label>About you<textarea name="bio">{{ data.profile.bio or '' }}</textarea></label><label>Services<input name="services" value="{{ data.profile.services or '' }}" placeholder="Pet sitting, walking"></label><label>Areas served<input name="areas" value="{{ data.profile.areas or '' }}" placeholder="Pune, Baner"></label><label>Price per day (₹)<input type="number" min="0" step="1" name="price_per_day" value="{{ data.profile.price_per_day }}"></label><button class="btn primary">Save profile</button></form></section><section class="panel"><h2>Booking requests</h2>{% for b in data.bookings %}<div class="list-row"><div><b>{{ b.owner_name }}</b><small>{{ b.start_date }} to {{ b.end_date }} · {{ b.days }} days · ₹{{ b.total_amount }}</small><small>Status: {{ b.status }}</small></div><form method="post" action="/bookings/{{ b.id }}/status"><select name="status"><option>Accepted</option><option>Declined</option><option>Completed</option></select><button class="btn small primary">Update</button></form></div>{% else %}<p class="muted">No booking requests yet.</p>{% endfor %}</section></div>{% else %}<div class="dashboard-grid"><section class="panel"><h2>Your adoption applications</h2>{% for a in data.applications %}<div class="list-row"><div><b>{{ a.pet_name }}</b><small>Application status: {{ a.status }} · Match guide {{ a.match_score }}/100</small><small>Meeting: {{ a.meeting_at or 'Not scheduled' }}</small></div><span class="pill">{{ a.status }}</span></div>{% else %}<p class="muted">You have not applied for a pet yet.</p>{% endfor %}</section><section class="panel"><h2>Your saved pets</h2>{% for p in data.saved %}<div class="list-row"><b>{{ p.name }}</b><a href="/pets/{{ p.id }}">View ↗</a></div>{% else %}<p class="muted">No saved pets yet.</p>{% endfor %}</section></div><section class="panel section"><h2>Your sitter bookings</h2>{% for b in data.bookings %}<div class="list-row"><div><b>{{ b.sitter_name }}</b><small>{{ b.start_date }} to {{ b.end_date }} · {{ b.days }} days · ₹{{ b.total_amount }} · {{ b.status }}</small></div>{% if b.status=='Completed' %}<form method="post" action="/bookings/{{ b.id }}/review" class="inline-form"><select name="rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select><input name="comment" placeholder="Review"><button class="btn small primary">Review</button></form>{% endif %}</div>{% else %}<p class="muted">No bookings yet. <a href="/sitters">Find a sitter</a>.</p>{% endfor %}</section>{% endif %}<section class="panel section"><h2>Your event RSVPs</h2>{% for e in data.events %}<div class="list-row"><div><b>{{ e.title }}</b><small>{{ e.event_date }} · {{ e.location }}</small></div><form method="post" action="/events/{{ e.id }}/cancel"><button class="btn small outline">Cancel RSVP</button></form></div>{% else %}<p class="muted">No event registrations yet. <a href="/events">Explore meetups</a>.</p>{% endfor %}</section>{% endblock %}
+
+{% elif user.role == 'shelter' %}
+
+<!-- SHELTER DASHBOARD -->
+<div class="dashboard-grid">
+    <section class="panel">
+        <h2>Publish a pet listing</h2>
+        <form method="post" action="/pets/add" enctype="multipart/form-data" class="form-grid">
+            <label>Pet name<input name="name" required></label>
+            <label>Species
+                <select name="species">
+                    <option>Dog</option><option>Cat</option><option>Rabbit</option><option>Other</option>
+                </select>
+            </label>
+            <label>Breed<input name="breed"></label>
+            <label>Age (months)<input type="number" min="0" name="age_months" value="0"></label>
+            <label>Sex
+                <select name="sex"><option>Unknown</option><option>Male</option><option>Female</option></select>
+            </label>
+            <label>Size
+                <select name="size"><option>Small</option><option selected>Medium</option><option>Large</option></select>
+            </label>
+            <label>Location<input name="location"></label>
+            <label>Photo<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+            <label class="span2">Temperament<input name="temperament"></label>
+            <label class="span2">Health details<textarea name="health_info"></textarea></label>
+            <label class="span2">Vaccination details<textarea name="vaccination_info"></textarea></label>
+            <label class="span2">Description<textarea name="description"></textarea></label>
+            <label class="check"><input type="checkbox" name="good_with_kids"> Good with children</label>
+            <label class="check"><input type="checkbox" name="good_with_pets"> Good with other pets</label>
+            <label class="check"><input type="checkbox" name="needs_experienced_owner"> Needs experienced owner</label>
+            <button class="btn primary">Publish listing</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Your pet listings</h2>
+        {% for p in data.pets %}
+        <div class="list-row">
+            <div class="pet-manage">
+                <b>{{ p.name }}</b>
+                <small>{{ p.species }} · {{ p.location }} · {{ p.status }}</small>
+                <details>
+                    <summary>Edit profile</summary>
+                    <form method="post" action="/pets/{{ p.id }}/edit" class="stack edit-form">
+                        <label>Name<input name="name" value="{{ p.name }}" required></label>
+                        <label>Location<input name="location" value="{{ p.location or '' }}"></label>
+                        <label>Description<textarea name="description">{{ p.description or '' }}</textarea></label>
+                        <label>Health details<textarea name="health_info">{{ p.health_info or '' }}</textarea></label>
+                        <label>Vaccination details<textarea name="vaccination_info">{{ p.vaccination_info or '' }}</textarea></label>
+                        <label>Status
+                            <select name="status">
+                                <option {% if p.status == 'Available' %}selected{% endif %}>Available</option>
+                                <option {% if p.status == 'Reserved' %}selected{% endif %}>Reserved</option>
+                                <option {% if p.status == 'Adopted' %}selected{% endif %}>Adopted</option>
+                            </select>
+                        </label>
+                        <button class="btn small primary">Save changes</button>
+                    </form>
+                </details>
+            </div>
+            <a href="/pets/{{ p.id }}">View ↗</a>
+        </div>
+        {% else %}
+        <p class="muted">No listings yet.</p>
+        {% endfor %}
+    </section>
+</div>
+
+<section class="panel section">
+    <h2>Adoption applications</h2>
+    {% for a in data.applications %}
+    <div class="application-row">
+        <div>
+            <b>{{ a.pet_name }} · {{ a.applicant }}</b>
+            <small>{{ a.home_type }} · {{ a.experience }} owner · Match guide {{ a.match_score }}/100 · {{ a.meeting_at or 'No meeting requested' }}</small>
+            <small>{{ a.notes or '' }}</small>
+        </div>
+        <div class="status-actions">
+            <span class="pill">{{ a.status }}</span>
+            <form method="post" action="/applications/{{ a.id }}/status">
+                <select name="status">
+                    <option>Pending</option><option>Confirmed</option>
+                    <option>Declined</option><option>Adopted</option>
+                </select>
+                <button class="btn small primary">Update</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <p class="muted">No applications received yet.</p>
+    {% endfor %}
+</section>
+
+{% elif user.role == 'sitter' %}
+
+<!-- SITTER DASHBOARD -->
+<div class="dashboard-grid">
+    <section class="panel">
+        <h2>Your sitter profile</h2>
+        <form method="post" action="/sitters/profile" class="stack">
+            <label>About you<textarea name="bio">{{ data.profile.bio or '' }}</textarea></label>
+            <label>Services<input name="services" value="{{ data.profile.services or '' }}" placeholder="Pet sitting, walking"></label>
+            <label>Areas served<input name="areas" value="{{ data.profile.areas or '' }}" placeholder="Pune, Baner"></label>
+            <label>Price per day (₹)<input type="number" min="0" step="1" name="price_per_day" value="{{ data.profile.price_per_day }}"></label>
+            <button class="btn primary">Save profile</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h2>Booking requests</h2>
+        {% for b in data.bookings %}
+        <div class="list-row">
+            <div>
+                <b>{{ b.owner_name }}</b>
+                <small>{{ b.start_date }} to {{ b.end_date }} · {{ b.days }} days · ₹{{ b.total_amount }}</small>
+                <small>Status: {{ b.status }}</small>
+            </div>
+            <form method="post" action="/bookings/{{ b.id }}/status">
+                <select name="status">
+                    <option>Accepted</option><option>Declined</option><option>Completed</option>
+                </select>
+                <button class="btn small primary">Update</button>
+            </form>
+        </div>
+        {% else %}
+        <p class="muted">No booking requests yet.</p>
+        {% endfor %}
+    </section>
+</div>
+
+{% else %}
+
+<!-- OWNER DASHBOARD -->
+<div class="dashboard-grid">
+    <section class="panel">
+        <h2>Your adoption applications</h2>
+        {% for a in data.applications %}
+        <div class="list-row">
+            <div>
+                <b>{{ a.pet_name }}</b>
+                <small>Application status: {{ a.status }} · Match guide {{ a.match_score }}/100</small>
+                <small>Meeting: {{ a.meeting_at or 'Not scheduled' }}</small>
+            </div>
+            <span class="pill">{{ a.status }}</span>
+        </div>
+        {% else %}
+        <p class="muted">You have not applied for a pet yet.</p>
+        {% endfor %}
+    </section>
+
+    <section class="panel">
+        <h2>Your saved pets</h2>
+        {% for p in data.saved %}
+        <div class="list-row">
+            <b>{{ p.name }}</b>
+            <a href="/pets/{{ p.id }}">View ↗</a>
+        </div>
+        {% else %}
+        <p class="muted">No saved pets yet.</p>
+        {% endfor %}
+    </section>
+</div>
+
+<section class="panel section">
+    <h2>Your sitter bookings</h2>
+    {% for b in data.bookings %}
+    <div class="list-row">
+        <div>
+            <b>{{ b.sitter_name }}</b>
+            <small>{{ b.start_date }} to {{ b.end_date }} · {{ b.days }} days · ₹{{ b.total_amount }} · {{ b.status }}</small>
+        </div>
+        {% if b.status == 'Completed' %}
+        <form method="post" action="/bookings/{{ b.id }}/review" class="inline-form">
+            <select name="rating">
+                <option value="5">5 stars</option><option value="4">4 stars</option>
+                <option value="3">3 stars</option><option value="2">2 stars</option>
+                <option value="1">1 star</option>
+            </select>
+            <input name="comment" placeholder="Review">
+            <button class="btn small primary">Review</button>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="muted">No bookings yet. <a href="/sitters">Find a sitter</a>.</p>
+    {% endfor %}
+</section>
+
+{% endif %}
+
+<!-- EVENT RSVPS FOR ALL ROLES -->
+<section class="panel section">
+    <h2>Your event RSVPs</h2>
+    {% for e in data.events %}
+    <div class="list-row">
+        <div>
+            <b>{{ e.title }}</b>
+            <small>{{ e.event_date }} · {{ e.location }}</small>
+        </div>
+        <form method="post" action="/events/{{ e.id }}/cancel">
+            <button class="btn small outline">Cancel RSVP</button>
+        </form>
+    </div>
+    {% else %}
+    <p class="muted">No event registrations yet. <a href="/events">Explore meetups</a>.</p>
+    {% endfor %}
+</section>
+
+{% endblock %}
