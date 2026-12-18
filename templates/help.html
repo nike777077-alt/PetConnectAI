@@ -1,0 +1,110 @@
+
+{% extends 'base.html' %}
+{% block title %}Help & Support — PetConnect AI{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <span class="eyebrow">WE ARE HERE TO HELP</span>
+    <h1>How can we <em>help you?</em></h1>
+    <p>Find guidance for adoption, pet sitting, bookings and using PetConnect AI.</p>
+</section>
+
+<section class="help-grid">
+
+    <a class="help-card" href="/">
+        <div class="help-icon">🐾</div>
+        <h3>Pet Adoption</h3>
+        <p>Explore available pets, understand adoption applications and contact shelters.</p>
+        <span>Explore adoption →</span>
+    </a>
+
+    <a class="help-card" href="/sitters">
+        <div class="help-icon">🏡</div>
+        <h3>Pet Sitting</h3>
+        <p>Find pet sitters, view their services and send booking requests.</p>
+        <span>Find pet sitters →</span>
+    </a>
+
+    <a class="help-card" href="/events">
+        <div class="help-icon">🎉</div>
+        <h3>Pet Meetups</h3>
+        <p>Discover community events and participate in pet-owner activities.</p>
+        <span>Explore meetups →</span>
+    </a>
+
+    <a class="help-card" href="/assistant">
+        <div class="help-icon">🤖</div>
+        <h3>AI Assistant</h3>
+        <p>Ask general pet-care questions and get help navigating PetConnect.</p>
+        <span>Chat with AI →</span>
+    </a>
+
+    <a class="help-card" href="/nearby">
+        <div class="help-icon">📍</div>
+        <h3>Nearby Services</h3>
+        <p>Find veterinary clinics, animal hospitals, pet shops and walking areas.</p>
+        <span>Explore nearby →</span>
+    </a>
+
+    <a class="help-card" href="/dashboard">
+        <div class="help-icon">👤</div>
+        <h3>My Account</h3>
+        <p>Access your dashboard, applications, bookings and account information.</p>
+        <span>Open dashboard →</span>
+    </a>
+
+</section>
+
+<section class="section">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">COMMON QUESTIONS</span>
+            <h2>Frequently asked questions</h2>
+            <p>Quick answers to common PetConnect questions.</p>
+        </div>
+    </div>
+
+    <div class="panel faq-panel">
+
+        <details class="faq-item">
+            <summary>How can I adopt a pet?</summary>
+            <p>Open Adopt, select an available pet, review its details and submit the adoption application. The participating shelter reviews your application.</p>
+        </details>
+
+        <details class="faq-item">
+            <summary>How can I book a pet sitter?</summary>
+            <p>Visit Pet Sitters, choose a sitter and submit your preferred booking dates. The sitter can review and respond to your request.</p>
+        </details>
+
+        <details class="faq-item">
+            <summary>How do I find a veterinary doctor near me?</summary>
+            <p>Open Nearby Places, allow location access or search a Pune locality, and select Veterinary doctors.</p>
+        </details>
+
+        <details class="faq-item">
+            <summary>Can I cancel an adoption application?</summary>
+            <p>Contact the shelter handling your application to discuss its status and any cancellation request.</p>
+        </details>
+
+        <details class="faq-item">
+            <summary>Is the AI assistant a replacement for a veterinarian?</summary>
+            <p>No. The AI assistant provides general information only. Contact a qualified veterinarian for medical concerns. Seek immediate veterinary help for emergencies.</p>
+        </details>
+
+        <details class="faq-item">
+            <summary>How can a shelter publish pets?</summary>
+            <p>Register using the shelter account role, log in and use the dashboard to manage pet listings.</p>
+        </details>
+
+    </div>
+</section>
+
+<section class="help-contact">
+    <div>
+        <span class="eyebrow">NEED MORE HELP?</span>
+        <h2>Still have questions?</h2>
+        <p>Use our AI assistant for PetConnect guidance or contact the participating organisation directly.</p>
+    </div>
+    <a class="btn primary" href="/assistant">Ask PetConnect AI</a>
+</section>
+{% endblock %}

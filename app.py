@@ -385,6 +385,15 @@ def assistant_api():
         except Exception: app.logger.exception('Assistant API error')
     return jsonify(answer='I can help with general pet-care and PetConnect guidance. For training, use short positive-reinforcement sessions and reward desired behaviour. For health concerns, consult a veterinarian; I cannot diagnose or recommend medication. For urgent symptoms, contact an emergency vet immediately.\n\nAI service is not configured yet. Add ANTHROPIC_API_KEY to your .env file to enable live AI responses.')
 
+@app.route('/nearby')
+def nearby():
+    return render_template('nearby.html')
+
+
+@app.route('/help')
+def help_page():
+    return render_template('help.html')
+
 @app.route('/health')
 def health(): return jsonify(status='ok',app='PetConnect AI')
 
