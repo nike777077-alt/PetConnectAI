@@ -393,9 +393,10 @@ def nearby():
 @app.route('/help')
 def help_page():
     return render_template('help.html')
-
 @app.route('/health')
-def health(): return jsonify(status='ok',app='PetConnect AI')
+@app.route('/api/health')
+def health():
+    return jsonify(status='ok', app='PetConnect AI')
 
 @app.errorhandler(403)
 def forbidden(e): return render_template('error.html',code=403,message='You do not have permission to access this page.'),403
