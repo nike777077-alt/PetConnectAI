@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, abort
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import pymysql
 from pymysql.cursors import DictCursor
 from dotenv import load_dotenv
@@ -109,6 +110,10 @@ def allowed_file(filename): return '.' in filename and filename.rsplit('.',1)[1]
 
 @app.before_request
 def same_origin_write_protection():
+    # Mobile API calls authenticate with explicit Bearer tokens, not browser session cookies.
+    # Keep same-origin protection for the website's cookie-based routes.
+    if request.path.startswith('/api/mobile/'):
+        return
     # Reject cross-origin browser writes. SameSite=Lax cookies provide an additional layer.
     if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
         origin = request.headers.get('Origin')
@@ -120,6 +125,149 @@ def same_origin_write_protection():
                 abort(403)
         elif request.is_json:
             abort(403)
+
+
+# -------------------- Mobile API authentication --------------------
+MOBILE_TOKEN_MAX_AGE = 7 * 24 * 60 * 60  # 7 days
+MOBILE_TOKEN_SALT = 'petconnect-mobile-v1'
+
+
+def mobile_token_serializer():
+    # Never issue tokens with Flask's development fallback secret.
+    secret = os.getenv('SECRET_KEY')
+    if not secret or secret == 'change-this-secret-key-before-deployment':
+        raise RuntimeError('A strong SECRET_KEY must be configured in the deployment environment.')
+    return URLSafeTimedSerializer(secret_key=secret, salt=MOBILE_TOKEN_SALT)
+
+
+def create_mobile_token(user_id):
+    return mobile_token_serializer().dumps({'user_id': int(user_id)})
+
+
+def mobile_login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        header = request.headers.get('Authorization', '')
+        scheme, _, token = header.partition(' ')
+        if scheme.lower() != 'bearer' or not token.strip():
+            return jsonify(error='Authentication required.'), 401
+        try:
+            payload = mobile_token_serializer().loads(token.strip(), max_age=MOBILE_TOKEN_MAX_AGE)
+            user_id = int(payload['user_id'])
+        except SignatureExpired:
+            return jsonify(error='Session expired. Please log in again.'), 401
+        except (BadSignature, KeyError, TypeError, ValueError, RuntimeError):
+            return jsonify(error='Invalid authentication token.'), 401
+
+        user = query(
+            'SELECT id,name,email,phone,role,created_at FROM users WHERE id=%s',
+            (user_id,), one=True
+        )
+        if not user:
+            return jsonify(error='Account not found.'), 401
+        request.mobile_user = user
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def mobile_user_payload(user):
+    created_at = user.get('created_at')
+    return {
+        'id': user['id'],
+        'name': user['name'],
+        'email': user['email'],
+        'phone': user.get('phone'),
+        'role': user['role'],
+        'created_at': created_at.isoformat() if created_at else None
+    }
+
+
+@app.route('/api/mobile/register', methods=['POST'])
+def mobile_register():
+    body = request.get_json(silent=True) or {}
+    name = str(body.get('name', '')).strip()
+    email = str(body.get('email', '')).strip().lower()
+    phone = str(body.get('phone', '')).strip()
+    role = str(body.get('role', 'owner')).strip().lower()
+    password = body.get('password', '')
+
+    if not name or not email or not isinstance(password, str) or len(password) < 8:
+        return jsonify(error='Name, email and a password of at least 8 characters are required.'), 400
+    if role not in ('owner', 'shelter', 'sitter'):
+        return jsonify(error='Role must be owner, shelter or sitter.'), 400
+
+    try:
+        user_id = execute(
+            'INSERT INTO users(name,email,phone,password_hash,role) VALUES(%s,%s,%s,%s,%s)',
+            (name, email, phone, generate_password_hash(password), role)
+        )
+        if role == 'sitter':
+            execute(
+                'INSERT INTO sitters(user_id,bio,services,areas,price_per_day) VALUES(%s,%s,%s,%s,%s)',
+                (user_id, 'New pet sitter', 'Pet sitting', 'Pune', 500)
+            )
+        user = query(
+            'SELECT id,name,email,phone,role,created_at FROM users WHERE id=%s',
+            (user_id,), one=True
+        )
+        token = create_mobile_token(user_id)
+        return jsonify(
+            message='Account created successfully.',
+            access_token=token,
+            token_type='Bearer',
+            expires_in=MOBILE_TOKEN_MAX_AGE,
+            user=mobile_user_payload(user)
+        ), 201
+    except pymysql.err.IntegrityError:
+        return jsonify(error='An account with this email already exists.'), 409
+    except RuntimeError:
+        app.logger.exception('Mobile token configuration error')
+        return jsonify(error='Mobile authentication is not configured on the server.'), 503
+    except Exception:
+        app.logger.exception('Mobile registration failed')
+        return jsonify(error='Could not create account. Please try again.'), 500
+
+
+@app.route('/api/mobile/login', methods=['POST'])
+def mobile_login():
+    body = request.get_json(silent=True) or {}
+    email = str(body.get('email', '')).strip().lower()
+    password = body.get('password', '')
+    if not email or not isinstance(password, str) or not password:
+        return jsonify(error='Email and password are required.'), 400
+
+    try:
+        user_record = query('SELECT * FROM users WHERE email=%s', (email,), one=True)
+        if not user_record or not check_password_hash(user_record['password_hash'], password):
+            return jsonify(error='Incorrect email or password.'), 401
+        token = create_mobile_token(user_record['id'])
+        user = {
+            'id': user_record['id'],
+            'name': user_record['name'],
+            'email': user_record['email'],
+            'phone': user_record.get('phone'),
+            'role': user_record['role'],
+            'created_at': user_record.get('created_at')
+        }
+        return jsonify(
+            message='Login successful.',
+            access_token=token,
+            token_type='Bearer',
+            expires_in=MOBILE_TOKEN_MAX_AGE,
+            user=mobile_user_payload(user)
+        )
+    except RuntimeError:
+        app.logger.exception('Mobile token configuration error')
+        return jsonify(error='Mobile authentication is not configured on the server.'), 503
+    except Exception:
+        app.logger.exception('Mobile login failed')
+        return jsonify(error='Login is temporarily unavailable. Please try again.'), 500
+
+
+@app.route('/api/mobile/me', methods=['GET'])
+@mobile_login_required
+def mobile_me():
+    return jsonify(user=mobile_user_payload(request.mobile_user))
 
 
 @app.route('/')
