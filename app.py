@@ -127,6 +127,26 @@ def same_origin_write_protection():
             abort(403)
 
 
+# -------------------- Flutter Web development CORS --------------------
+@app.after_request
+def add_mobile_api_cors_headers(response):
+    """Allow local Flutter Web to call token-authenticated mobile APIs."""
+    if request.path.startswith('/api/mobile/'):
+        origin = request.headers.get('Origin', '')
+        parsed_origin = urlparse(origin) if origin else None
+        if (
+            parsed_origin
+            and parsed_origin.scheme == 'http'
+            and parsed_origin.hostname in {'localhost', '127.0.0.1'}
+        ):
+            response.headers['Access-Control-Allow-Origin'] = origin
+            response.headers['Vary'] = 'Origin'
+            response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+            response.headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type'
+            response.headers['Access-Control-Max-Age'] = '600'
+    return response
+
+
 # -------------------- Mobile API authentication --------------------
 MOBILE_TOKEN_MAX_AGE = 7 * 24 * 60 * 60  # 7 days
 MOBILE_TOKEN_SALT = 'petconnect-mobile-v1'
