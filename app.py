@@ -533,25 +533,50 @@ def assistant(): return render_template('assistant.html')
 @app.route('/api/assistant',methods=['POST'])
 @login_required
 def assistant_api():
-    body=request.get_json(silent=True) or {}; message=str(body.get('message','')).strip()[:2000]; mode=body.get('mode','training')
-    if not message: return jsonify(error='Please enter a question.'),400
-    emergency=['cannot breathe','not breathing','seizure','unconscious','heavy bleeding','poison','poisoned','hit by car','choking','collapsed']
+    body = request.get_json(silent=True) or {}
+    message = str(body.get('message', '')).strip()[:2000]
+    mode = str(body.get('mode', 'training')).lower()
+    if not message:
+        return jsonify(error='Please enter a question.'), 400
+
+    emergency = [
+        'cannot breathe', 'not breathing', 'seizure', 'unconscious',
+        'heavy bleeding', 'poison', 'poisoned', 'hit by car', 'choking',
+        'collapsed'
+    ]
     if any(term in message.lower() for term in emergency):
         return jsonify(answer='URGENT: This may be a veterinary emergency. Contact the nearest emergency veterinarian or animal hospital immediately. Do not wait for online advice. Keep your pet calm and follow the veterinarian’s instructions.')
-    api_key=os.getenv('ANTHROPIC_API_KEY')
-    if api_key:
-        try:
-            import anthropic
-            client=anthropic.Anthropic(api_key=api_key,timeout=45.0)
-            system={
-              'training':'You are PetConnect pet training helper. Give humane, positive-reinforcement training advice only. Never recommend punishment, fear, or pain.',
-              'health':'You provide general pet health information only. Do not diagnose, prescribe medicine, or give doses. Encourage a veterinarian for symptoms or concerns. Emergencies require immediate veterinary care.',
-              'app':'You are PetConnect app help. Explain adoption applications, sitter bookings, events, account roles and app navigation. Do not invent app records.'}.get(mode,'You are a safe pet care assistant.')
-            response=client.messages.create(model=os.getenv('CLAUDE_MODEL','claude-3-5-haiku-latest'),max_tokens=700,system=system,messages=[{'role':'user','content':message}])
-            answer=''.join(x.text for x in response.content if getattr(x,'type',None)=='text')
-            return jsonify(answer=answer or 'I could not prepare an answer. Please try again.')
-        except Exception: app.logger.exception('Assistant API error')
-    return jsonify(answer='I can help with general pet-care and PetConnect guidance. For training, use short positive-reinforcement sessions and reward desired behaviour. For health concerns, consult a veterinarian; I cannot diagnose or recommend medication. For urgent symptoms, contact an emergency vet immediately.\n\nAI service is not configured yet. Add ANTHROPIC_API_KEY to your .env file to enable live AI responses.')
+
+    api_key = os.getenv('GEMINI_API_KEY')
+    if not api_key:
+        return jsonify(error='Gemini AI is not configured. Add GEMINI_API_KEY in Vercel Environment Variables and redeploy.'), 503
+
+    system = {
+        'training': 'You are PetConnect pet training helper. Give humane, positive-reinforcement training advice only. Never recommend punishment, fear, or pain.',
+        'health': 'You provide general pet health information only. Do not diagnose, prescribe medicine, or give doses. Encourage a veterinarian for symptoms or concerns. Emergencies require immediate veterinary care.',
+        'app': 'You are PetConnect app help. Explain adoption applications, sitter bookings, events, account roles and app navigation. Do not invent app records.'
+    }.get(mode, 'You are a safe and helpful PetConnect pet-care assistant.')
+
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=45000))
+        response = client.models.generate_content(
+            model=os.getenv('GEMINI_MODEL', 'gemini-2.5-flash'),
+            contents=message,
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                max_output_tokens=700
+            )
+        )
+        answer = (response.text or '').strip()
+        if not answer:
+            return jsonify(error='Gemini returned an empty response. Please try again.'), 502
+        return jsonify(answer=answer)
+    except Exception:
+        app.logger.exception('Gemini assistant API error')
+        return jsonify(error='Gemini AI could not respond. Check the GEMINI_API_KEY, model availability and Vercel function logs.'), 502
 
 @app.route('/nearby')
 def nearby():
