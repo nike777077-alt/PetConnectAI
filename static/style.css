@@ -2,7 +2,7 @@
 .pet-manage{display:flex;flex-direction:column;gap:5px;flex:1}.pet-manage details{margin-top:5px}.pet-manage summary{font-size:10px;color:var(--green);font-weight:700;cursor:pointer}.edit-form{padding:10px;background:var(--cream);border-radius:7px;margin-top:8px}.edit-form label{font-size:10px}.edit-form input,.edit-form textarea,.edit-form select{width:100%;font-size:11px;padding:8px}
 
 /* ===================================
-   PETCONNECT AI - HELP AND NEARBY
+   PetConnect - HELP AND NEARBY
 =================================== */
 
 .nearby-search {

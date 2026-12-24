@@ -3,7 +3,7 @@ from app import execute, query
 from werkzeug.security import generate_password_hash
 import pymysql
 
-print("PetConnect AI - Create administrator account")
+print("PetConnect - Create administrator account")
 name = input("Admin full name: ").strip()
 email = input("Admin email: ").strip().lower()
 password = getpass("Admin password (minimum 8 characters): ")

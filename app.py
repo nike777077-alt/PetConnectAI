@@ -10,6 +10,8 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import pymysql
 from pymysql.cursors import DictCursor
 from dotenv import load_dotenv
+import cloudinary
+from cloudinary import uploader
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -107,6 +109,27 @@ def roles(*allowed):
 
 
 def allowed_file(filename): return '.' in filename and filename.rsplit('.',1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def store_pet_photo(file_storage):
+    """Use Cloudinary in production; retain local file storage for local development."""
+    cloudinary_url = os.getenv('CLOUDINARY_URL', '').strip()
+    if cloudinary_url:
+        cloudinary.config(cloudinary_url=cloudinary_url, secure=True)
+        result = uploader.upload(
+            file_storage,
+            folder='petconnect/pets',
+            resource_type='image'
+        )
+        return result.get('secure_url')
+
+    if os.getenv('VERCEL') == '1' or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
+        raise RuntimeError('CLOUDINARY_URL is missing from the deployment environment.')
+
+    ext = file_storage.filename.rsplit('.', 1)[1].lower()
+    filename = uuid.uuid4().hex + '.' + ext
+    file_storage.save(os.path.join(UPLOAD_DIR, filename))
+    return filename
 
 @app.before_request
 def same_origin_write_protection():
@@ -360,18 +383,33 @@ def dashboard():
     data['events']=query("SELECT e.*,r.status AS my_status FROM event_rsvps r JOIN events e ON e.id=r.event_id WHERE r.user_id=%s AND r.status='Going' ORDER BY e.event_date",(u['id'],))
     return render_template('dashboard.html',data=data)
 
-@app.route('/pets/add',methods=['POST'])
-@roles('shelter')
+@app.route('/pets/add', methods=['POST'])
+@roles('shelter', 'admin')
 def add_pet():
-    f=request.files.get('photo'); photo=None
-    if f and f.filename and allowed_file(f.filename):
-        ext=f.filename.rsplit('.',1)[1].lower(); photo=uuid.uuid4().hex+'.'+ext; f.save(os.path.join(UPLOAD_DIR,photo))
-    elif f and f.filename: flash('Photo must be JPG, PNG or WebP.','danger'); return redirect(url_for('dashboard'))
+    photo = None
+    f = request.files.get('photo')
+
     try:
+        if f and f.filename:
+            if not allowed_file(f.filename):
+                flash('Photo must be JPG, PNG or WebP.', 'danger')
+                return redirect(url_for('dashboard'))
+            photo = store_pet_photo(f)
+
         execute('''INSERT INTO pets(shelter_id,name,species,breed,age_months,sex,size,temperament,health_info,vaccination_info,good_with_kids,good_with_pets,needs_experienced_owner,location,description,photo) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',
-        (session['user_id'],request.form['name'],request.form['species'],request.form.get('breed'),int(request.form.get('age_months') or 0),request.form.get('sex','Unknown'),request.form.get('size','Medium'),request.form.get('temperament'),request.form.get('health_info'),request.form.get('vaccination_info'),bool(request.form.get('good_with_kids')),bool(request.form.get('good_with_pets')),bool(request.form.get('needs_experienced_owner')),request.form.get('location'),request.form.get('description'),photo))
-        flash('Pet listing published.','success')
-    except Exception: flash('Could not save pet. Check required fields and database.','danger')
+            (session['user_id'], request.form['name'], request.form['species'],
+             request.form.get('breed'), int(request.form.get('age_months') or 0),
+             request.form.get('sex', 'Unknown'), request.form.get('size', 'Medium'),
+             request.form.get('temperament'), request.form.get('health_info'),
+             request.form.get('vaccination_info'), bool(request.form.get('good_with_kids')),
+             bool(request.form.get('good_with_pets')),
+             bool(request.form.get('needs_experienced_owner')),
+             request.form.get('location'), request.form.get('description'), photo))
+        flash('Pet listing published.', 'success')
+    except Exception:
+        app.logger.exception('Could not publish pet listing')
+        flash('Could not save pet. Check image storage configuration and database.', 'danger')
+
     return redirect(url_for('dashboard'))
 
 @app.route('/pets/<int:pet_id>/edit', methods=['POST'])
@@ -589,7 +627,7 @@ def help_page():
 @app.route('/health')
 @app.route('/api/health')
 def health():
-    return jsonify(status='ok', app='PetConnect AI')
+    return jsonify(status='ok', app='PetConnect')
 
 @app.errorhandler(403)
 def forbidden(e): return render_template('error.html',code=403,message='You do not have permission to access this page.'),403
