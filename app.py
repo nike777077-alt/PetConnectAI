@@ -10,8 +10,6 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 import pymysql
 from pymysql.cursors import DictCursor
 from dotenv import load_dotenv
-import cloudinary
-from cloudinary import uploader
 load_dotenv(os.path.join(os.path.dirname(__file__), '.env'))
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -112,24 +110,47 @@ def allowed_file(filename): return '.' in filename and filename.rsplit('.',1)[1]
 
 
 def store_pet_photo(file_storage):
-    """Use Cloudinary in production; retain local file storage for local development."""
-    cloudinary_url = os.getenv('CLOUDINARY_URL', '').strip()
-    if cloudinary_url:
-        cloudinary.config(cloudinary_url=cloudinary_url, secure=True)
-        result = uploader.upload(
-            file_storage,
-            folder='petconnect/pets',
-            resource_type='image'
-        )
-        return result.get('secure_url')
+    """Upload a pet image to Supabase Storage and return its public URL."""
+    supabase_url = os.getenv('SUPABASE_URL', '').strip()
+    supabase_secret_key = os.getenv('SUPABASE_SECRET_KEY', '').strip()
 
-    if os.getenv('VERCEL') == '1' or os.getenv('AWS_LAMBDA_FUNCTION_NAME'):
-        raise RuntimeError('CLOUDINARY_URL is missing from the deployment environment.')
+    if not supabase_url or not supabase_secret_key:
+        raise RuntimeError(
+            'SUPABASE_URL and SUPABASE_SECRET_KEY must be configured in the deployment environment.'
+        )
+
+    if not file_storage or not file_storage.filename or not allowed_file(file_storage.filename):
+        raise ValueError('Unsupported image file.')
 
     ext = file_storage.filename.rsplit('.', 1)[1].lower()
-    filename = uuid.uuid4().hex + '.' + ext
-    file_storage.save(os.path.join(UPLOAD_DIR, filename))
-    return filename
+    content_types = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'webp': 'image/webp'
+    }
+    object_name = f"pets/{uuid.uuid4().hex}.{ext}"
+    file_bytes = file_storage.read()
+
+    if not file_bytes:
+        raise ValueError('The uploaded image is empty.')
+    if len(file_bytes) > app.config['MAX_CONTENT_LENGTH']:
+        raise ValueError('Image exceeds the 2 MB upload limit.')
+
+    from supabase import create_client
+
+    supabase = create_client(supabase_url, supabase_secret_key)
+    bucket = supabase.storage.from_('pet-images')
+    bucket.upload(
+        path=object_name,
+        file=file_bytes,
+        file_options={
+            'content-type': content_types[ext],
+            'cache-control': '3600',
+            'upsert': 'false'
+        }
+    )
+    return bucket.get_public_url(object_name)
 
 @app.before_request
 def same_origin_write_protection():
