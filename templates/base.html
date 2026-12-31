@@ -16,13 +16,12 @@
 
 <body>
 <header class="nav">
-    <a class="brand" href="/">🐾 PetConnect<span>AI</span></a>
+    <a class="brand" href="/"><img src="{{ url_for('static', filename='images/petconnect_logo.png') }}" alt="PetConnect logo"><span>PetConnect</span></a>
 
     <nav>
         <a href="/">Adopt</a>
         <a href="/sitters">Pet Sitters</a>
         <a href="/events">Meetups</a>
-        <a href="/nearby">Nearby Places</a>
         <a href="/help">Help</a>
         <a href="/assistant">AI Assistant</a>
 
@@ -52,7 +51,7 @@
 </main>
 
 <footer>
-    <div class="brand">🐾 PetConnect<span>AI</span></div>
+    <div class="brand footer-brand"><img src="{{ url_for('static', filename='images/petconnect_logo.png') }}" alt="PetConnect logo"><span>PetConnect</span></div>
     <p>Helping pets find loving homes. Adoption decisions remain with participating shelters.</p>
     <small>© 2026 PetConnect · College mini-project prototype</small>
 </footer>

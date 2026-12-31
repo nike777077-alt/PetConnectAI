@@ -637,11 +637,6 @@ def assistant_api():
         app.logger.exception('Gemini assistant API error')
         return jsonify(error='Gemini AI could not respond. Check the GEMINI_API_KEY, model availability and Vercel function logs.'), 502
 
-@app.route('/nearby')
-def nearby():
-    return render_template('nearby.html')
-
-
 @app.route('/help')
 def help_page():
     return render_template('help.html')
